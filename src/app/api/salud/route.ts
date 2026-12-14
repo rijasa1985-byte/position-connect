@@ -14,7 +14,10 @@ export async function GET(req: Request) {
       const t = Date.now();
       const [e] = await db.execute<{ id: string }>(sql`select id from empresas limit 1`);
       resultado.consultas = (await datosDashboard({ empresaId: e.id }, true) as unknown as { tiempos: unknown }).tiempos;
-      resultado.ms_tablero = Date.now() - t;
+      resultado.ms_secuencial = Date.now() - t;
+      const t2 = Date.now();
+      await Promise.race([datosDashboard({ empresaId: e.id }), new Promise((_, rej) => setTimeout(() => rej(new Error("paralelo: tiempo agotado")), 10000))]);
+      resultado.ms_paralelo = Date.now() - t2;
     }
     return Response.json(resultado);
   } catch (e) {
