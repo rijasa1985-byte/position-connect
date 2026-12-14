@@ -5,7 +5,7 @@ import { hoyISO } from "./fechas";
 
 const { viajes: v, gastos: g, clientes, unidades } = schema;
 
-export async function datosDashboard(s: { empresaId: string }, diagnostico = false) {
+export async function datosDashboard(s: { empresaId: string }) {
   const hoy = hoyISO();
   const [a, m] = [Number(hoy.slice(0, 4)), Number(hoy.slice(5, 7))];
   const inicioMes = new Date(`${hoy.slice(0, 8)}01T00:00:00-06:00`);
@@ -62,19 +62,6 @@ export async function datosDashboard(s: { empresaId: string }, diagnostico = fal
       .where(and(eq(v.empresaId, s.empresaId), inArray(v.estado, ["programado", "en_transito", "retrasado"])))
       .orderBy(sql`case ${v.estado} when 'retrasado' then 0 when 'en_transito' then 1 else 2 end`, v.salidaProgramada).limit(6),
   };
-  if (diagnostico) {
-    const tiempos: Record<string, string> = {};
-    for (const [nombre, f] of Object.entries(consultas)) {
-      const t = Date.now();
-      try {
-        await Promise.race([f(), new Promise((_, rej) => setTimeout(() => rej(new Error("tiempo agotado")), 8000))]);
-        tiempos[nombre] = `${Date.now() - t} ms`;
-      } catch (e) {
-        tiempos[nombre] = `ERROR: ${String(((e as { cause?: unknown }).cause ?? e) instanceof Error ? (((e as { cause?: Error }).cause ?? e) as Error).message : e).slice(0, 150)}`;
-      }
-    }
-    return { tiempos } as never;
-  }
   const [[ops], [mes], [gm], porMes, gastosPorMes, porCliente, porUnidad, proximos] = await Promise.all([
     consultas.ops(), consultas.mes(), consultas.gm(), consultas.porMes(), consultas.gastosPorMes(), consultas.porCliente(), consultas.porUnidad(), consultas.proximos(),
   ]);
