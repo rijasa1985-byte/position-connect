@@ -12,7 +12,7 @@ export async function GET(req: Request) {
     const resultado: Record<string, unknown> = { ok: true, ms_conexion: Date.now() - inicio };
     if (new URL(req.url).searchParams.has("tablero")) {
       const t = Date.now();
-      const [e] = await db.execute<{ id: string }>(sql`select id from empresas limit 1`);
+      const { rows: [e] } = await db.execute<{ id: string }>(sql`select id from empresas limit 1`);
       resultado.consultas = (await datosDashboard({ empresaId: e.id }, true) as unknown as { tiempos: unknown }).tiempos;
       resultado.ms_secuencial = Date.now() - t;
       const t2 = Date.now();

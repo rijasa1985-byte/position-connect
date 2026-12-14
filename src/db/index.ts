@@ -1,18 +1,24 @@
 import "server-only";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
 import * as schema from "./schema";
 
-const globalForDb = globalThis as unknown as { sql?: ReturnType<typeof postgres> };
-const sql = globalForDb.sql ?? postgres(process.env.DATABASE_URL ?? "", {
-  prepare: false,
-  // Una sola conexión por instancia: con el pooler de Supabase en modo transacción, varias
-  // conexiones simultáneas desde la misma función se quedaban esperando.
-  max: 1,
-  // Supabase y otros servicios en la nube exigen conexión cifrada; en local no.
-  ssl: /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL ?? "") ? false : "require",
-});
-if (process.env.NODE_ENV !== "production") globalForDb.sql = sql;
+const url = process.env.DATABASE_URL ?? "";
+const local = /localhost|127\.0\.0\.1/.test(url);
 
-export const db = drizzle(sql, { schema });
+// node-postgres no encadena consultas en una misma conexión (el pooler de Supabase en modo
+// transacción no lo soporta), así que las consultas en paralelo funcionan bien.
+const globalForDb = globalThis as unknown as { pool?: Pool };
+const pool =
+  globalForDb.pool ??
+  new Pool({
+    connectionString: url,
+    max: 3,
+    ssl: local ? false : { rejectUnauthorized: false },
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 10_000,
+  });
+if (process.env.NODE_ENV !== "production") globalForDb.pool = pool;
+
+export const db = drizzle(pool, { schema });
 export { schema };

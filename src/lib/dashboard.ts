@@ -48,14 +48,14 @@ export async function datosDashboard(s: { empresaId: string }, diagnostico = fal
       from ${v} v join ${clientes} c on c.id = v.cliente_id
       left join (select viaje_id, sum(monto) total from ${g} group by viaje_id) gs on gs.viaje_id = v.id
       where v.empresa_id = ${s.empresaId} and v.estado <> 'cancelado'
-      group by c.razon_social order by valor desc limit 6`),
+      group by c.razon_social order by valor desc limit 6`).then((r) => r.rows),
     porUnidad: () =>
       db.execute<{ nombre: string; valor: number }>(sql`
       select u.numero_economico as nombre, (sum(v.tarifa) - coalesce(sum(gs.total), 0))::float as valor
       from ${v} v join ${unidades} u on u.id = v.unidad_id
       left join (select viaje_id, sum(monto) total from ${g} group by viaje_id) gs on gs.viaje_id = v.id
       where v.empresa_id = ${s.empresaId} and v.estado <> 'cancelado'
-      group by u.numero_economico order by valor desc limit 6`),
+      group by u.numero_economico order by valor desc limit 6`).then((r) => r.rows),
     proximos: () =>
       db.select({ id: v.id, folio: v.folio, origen: v.origen, destino: v.destino, salida: v.salidaProgramada, estado: v.estado, cliente: clientes.razonSocial })
       .from(v).innerJoin(clientes, eq(clientes.id, v.clienteId))
