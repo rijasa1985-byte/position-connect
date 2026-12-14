@@ -4,10 +4,18 @@ import { db } from "@/db";
 /** Diagnóstico de configuración. No muestra contraseñas ni secretos. */
 export async function GET() {
   const url = process.env.DATABASE_URL ?? "";
-  let host = "", puerto = "";
-  try { const u = new URL(url); host = u.hostname; puerto = u.port; } catch {}
+  let host = "", puerto = "", usuario = "", pista = "";
+  try {
+    const u = new URL(url.trim());
+    host = u.hostname; puerto = u.port; usuario = decodeURIComponent(u.username);
+    const p = decodeURIComponent(u.password);
+    pista = `${p.length} caracteres` + (/[\[\]]/.test(p) ? ", contiene corchetes" : "") + (/\s/.test(p) ? ", contiene espacios" : "") + (p.includes("YOUR-PASSWORD") || p.includes("TU_CONTRA") ? ", ES EL TEXTO DE EJEMPLO" : "");
+  } catch {}
   const config = {
     DATABASE_URL: url ? "definida" : "FALTA",
+    usuario_bd: usuario,
+    contrasena_bd: pista,
+    espacios_al_inicio_o_final: url !== url.trim(),
     host_bd: host || "no se pudo leer (revisa el formato)",
     puerto_bd: puerto || "—",
     SESSION_SECRET: process.env.SESSION_SECRET ? `definida (${process.env.SESSION_SECRET.length} caracteres)` : "FALTA",
