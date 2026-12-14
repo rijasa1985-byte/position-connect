@@ -3,6 +3,8 @@ import { db } from "@/db";
 import { datosDashboard } from "@/lib/dashboard";
 
 /** Revisa que la app pueda conectarse a la base de datos. No expone datos de configuración ni del negocio. */
+export const maxDuration = 60;
+
 export async function GET(req: Request) {
   const inicio = Date.now();
   try {
@@ -11,10 +13,7 @@ export async function GET(req: Request) {
     if (new URL(req.url).searchParams.has("tablero")) {
       const t = Date.now();
       const [e] = await db.execute<{ id: string }>(sql`select id from empresas limit 1`);
-      await Promise.race([
-        datosDashboard({ empresaId: e.id }),
-        new Promise((_, rej) => setTimeout(() => rej(new Error("tiempo agotado (15 s)")), 15000)),
-      ]);
+      resultado.consultas = (await datosDashboard({ empresaId: e.id }, true) as unknown as { tiempos: unknown }).tiempos;
       resultado.ms_tablero = Date.now() - t;
     }
     return Response.json(resultado);
