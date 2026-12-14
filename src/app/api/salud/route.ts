@@ -16,7 +16,7 @@ export async function GET() {
     const r = await db.execute<{ usuarios: number }>(sql`select count(*)::int as usuarios from usuarios`);
     return Response.json({ ok: true, ...config, usuarios: r[0]?.usuarios });
   } catch (e) {
-    const err = e as { code?: string; message?: string };
+    const err = ((e as { cause?: unknown }).cause ?? e) as { code?: string; message?: string };
     const mensaje = (err.message ?? String(e)).replaceAll(url, "[DATABASE_URL]").replace(/:\/\/[^@\s]*@/g, "://***@");
     return Response.json({ ok: false, ...config, error: err.code, mensaje }, { status: 500 });
   }
